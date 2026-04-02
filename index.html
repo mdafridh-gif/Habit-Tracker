@@ -1,0 +1,468 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Routine Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:FILL@0;1" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            planner: {
+              bg: "#0f1a14",
+              panel: "#122019",
+              glass: "rgba(20, 33, 26, 0.76)",
+              accent: "#22c55e",
+              accentSoft: "#86efac",
+              line: "rgba(255, 255, 255, 0.08)"
+            }
+          },
+          fontFamily: {
+            sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            display: ["Fraunces", "serif"]
+          },
+          boxShadow: {
+            glow: "0 24px 60px rgba(34, 197, 94, 0.18)",
+            card: "0 24px 80px rgba(3, 10, 7, 0.32)"
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css?v=20260331g2" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="app.js?v=20260330g1" defer></script>
+</head>
+<body class="theme-dark min-h-screen bg-[#0f1a14] text-slate-100 antialiased">
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="tab-btn active" data-tab="login">Login</button>
+        <button class="tab-btn" data-tab="register">Register</button>
+      </div>
+      <div class="auth-panel" id="loginPanel">
+        <h1>Welcome Back</h1>
+        <p>Track your routines with clarity and momentum.</p>
+        <form id="loginForm">
+          <label>
+            Name
+            <input type="text" name="name" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" required />
+          </label>
+          <button type="submit" class="primary-btn">Login</button>
+        </form>
+      </div>
+      <div class="auth-panel hidden" id="registerPanel">
+        <h1>Create Account</h1>
+        <p>Build routines that stick with a calm, focused planner.</p>
+        <form id="registerForm">
+          <label>
+            Name
+            <input type="text" name="name" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" minlength="6" required />
+          </label>
+          <label>
+            Gender
+            <select name="gender" required>
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </label>
+          <div class="form-row">
+            <label>
+              Age
+              <input type="number" name="age" min="1" max="120" required />
+            </label>
+            <label>
+              Date of Birth
+              <input type="date" name="dob" required />
+            </label>
+          </div>
+          <button type="submit" class="primary-btn">Register</button>
+        </form>
+      </div>
+      <div class="auth-footer" id="authMessage"></div>
+    </div>
+  </div>
+
+  <div class="app-shell hidden bg-[#0f1a14] xl:grid xl:grid-cols-[280px_minmax(0,1fr)]" id="appShell">
+    <aside class="sidebar component-sidebar border-r border-white/10 bg-[#101b15]/90 backdrop-blur-2xl">
+      <div class="logo-block">
+        <div class="logo">RP</div>
+        <div>
+          <h2>OURS WORKSPACE</h2>
+          <p>Student planner mode</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-link active" data-view="dashboard">Dashboard</button>
+        <button class="nav-link" data-view="tracker">Habit Tracker</button>
+        <button class="nav-link" data-view="analytics">Analytics</button>
+        <button class="nav-link" data-view="goals">Goals</button>
+        <button class="nav-link" data-view="profile">Profile</button>
+        <button class="nav-link" data-view="settings">Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="ghost-btn" id="logoutBtn">Logout</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar component-header shadow-card" id="dashboardHeader">
+        <div class="dashboard-brandbar">
+          <div class="dashboard-brand">
+            <div class="dashboard-brand-logo">HF</div>
+            <h2>Habit Flow</h2>
+          </div>
+          <button class="dashboard-settings nav-link" type="button" data-view="settings" aria-label="Open settings">
+            <span class="material-symbols-rounded">settings</span>
+          </button>
+        </div>
+        <div class="hero-shell">
+          <div class="banner-media" id="plannerBanner"></div>
+          <div class="hero-overlay"></div>
+        </div>
+        <div class="topbar-inner">
+          <div class="topbar-copy">
+            <span class="eyebrow">Header</span>
+            <h1 id="welcomeTitle">Hello</h1>
+            <div class="datetime-stack">
+              <p class="date-chip" id="todayDate">Date</p>
+              <p class="month-chip" id="liveMonthText">March 2026</p>
+            </div>
+            <p class="banner-note">A dark, focused planner for steady study days, deep work, and consistent habit loops.</p>
+          </div>
+
+          <div class="topbar-actions">
+            <div class="quick-stats" id="quickStats"></div>
+            <div class="clock-progress-card">
+              <div class="live-clock-widget" aria-label="Live time display">
+                <div class="clock-card">
+                  <span class="clock-number" id="liveClockHour">06</span>
+                  <span class="clock-label" id="liveClockMeridiem">AM</span>
+                </div>
+                <div class="clock-card">
+                  <span class="clock-number" id="liveClockMinute">24</span>
+                  <span class="clock-seconds" id="liveClockSeconds">00</span>
+                  <span class="clock-label" id="liveClockWeekday">Sunday</span>
+                </div>
+              </div>
+              <div class="header-progress stats-bar">
+                <div class="header-progress-meta">
+                  <span>Today's progress</span>
+                  <strong id="headerProgressText">0%</strong>
+                </div>
+                <div class="progress-bar header-progress-bar">
+                  <div class="progress-fill" id="headerProgressFill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="view" id="view-dashboard">
+        <div class="dashboard-grid grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
+          <article class="card dashboard-card component-card">
+            <div class="section-head">
+              <div>
+                <span class="kicker">StatsBar</span>
+                <h3>Today Overview</h3>
+              </div>
+              <span class="badge badge-green">Live</span>
+            </div>
+            <div class="stats-grid" id="todayStats"></div>
+            <div class="quote" id="motivationQuote"></div>
+          </article>
+
+          <article class="card dashboard-card streak-shell">
+            <div class="section-head">
+              <div>
+                <span class="kicker">HabitCard</span>
+                <h3>Habit Streaks</h3>
+              </div>
+              <span class="badge badge-glow">Momentum</span>
+            </div>
+            <div id="streakList" class="list"></div>
+            <div class="consistency">
+              <p>Consistency Score</p>
+              <div class="consistency-card">
+                <div class="consistency-left">
+                  <div class="streak-icon">🔥</div>
+                  <div class="streak-days" id="streakDays">0</div>
+                  <div class="streak-label">Day streak</div>
+                </div>
+                <div class="consistency-right">
+                  <div class="consistency-metric">
+                    <span id="consistencyDone">0</span>/<span id="consistencyTotal">0</span>
+                  </div>
+                  <div class="consistency-bar">
+                    <div class="consistency-fill" id="consistencyFill"></div>
+                  </div>
+                  <div class="consistency-week" id="consistencyWeek"></div>
+                  <div class="consistency-score" id="consistencyScore"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-tracker">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="kicker">HabitCard</span>
+              <h3>Daily Habits</h3>
+              <p>Mark today and manage each routine.</p>
+            </div>
+            <button class="primary-btn" id="addHabitBtn">Add Habit</button>
+          </div>
+          <div class="habit-list" id="dailyHabitList"></div>
+        </div>
+
+        <div class="card sheet-card">
+          <div class="sheet-header">
+            <div>
+              <span class="kicker">WeeklyPanel</span>
+              <h3>Monthly Habit Tracker</h3>
+              <p>Spreadsheet-style month view.</p>
+            </div>
+            <div class="sheet-controls">
+              <button class="ghost-btn" id="monthPrevBtn">Prev</button>
+              <div class="sheet-month" id="sheetMonthLabel"></div>
+              <button class="ghost-btn" id="monthNextBtn">Next</button>
+            </div>
+          </div>
+          <div class="sheet-summary" id="monthlySummary"></div>
+          <div class="sheet-table" id="monthlyTable"></div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-analytics">
+        <div class="analytics-wrap">
+          <div class="card analytics-summary">
+            <div class="section-head">
+              <div>
+                <span class="kicker">StatsBar</span>
+                <h3>Analytics Summary</h3>
+              </div>
+              <span class="badge badge-soft">Trends</span>
+            </div>
+            <div class="stats-grid" id="analyticsStats"></div>
+          </div>
+          <div class="card analytics-trend">
+            <div class="trend-tabs" id="analyticsTrendTabs">
+              <button type="button" class="trend-tab active" data-trend="daily">Daily trend</button>
+              <button type="button" class="trend-tab" data-trend="weekly">Weekly trend</button>
+              <button type="button" class="trend-tab" data-trend="monthly">Monthly trend</button>
+            </div>
+            <div class="trend-canvas">
+              <canvas id="dailyTrend"></canvas>
+              <canvas id="weeklyTrend" class="hidden"></canvas>
+              <canvas id="monthlyTrend" class="hidden"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-goals">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="kicker">HabitCard</span>
+              <h3>Goal Tracker</h3>
+              <p>Set monthly targets and stay accountable.</p>
+            </div>
+            <button class="primary-btn" id="addGoalBtn">Add Goal</button>
+          </div>
+          <div id="goalList" class="list"></div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-profile">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <span class="kicker">HabitCard</span>
+                <h3>Profile</h3>
+              </div>
+              <span class="badge badge-soft">Editable</span>
+            </div>
+            <form id="profileForm" class="profile-form">
+              <div class="avatar-stack">
+                <img id="profileAvatar" src="" alt="Avatar" />
+                <input type="file" id="avatarInput" accept="image/*" />
+              </div>
+              <label>
+                Name
+                <input type="text" name="name" required />
+              </label>
+              <label>
+                Gender
+                <select name="gender" required>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </label>
+              <div class="form-row">
+                <label>
+                  Age
+                  <input type="number" name="age" min="1" max="120" required />
+                </label>
+                <label>
+                  Date of Birth
+                  <input type="date" name="dob" required />
+                </label>
+              </div>
+              <button type="submit" class="primary-btn">Save Changes</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="section-head">
+              <div>
+                <span class="kicker">StatsBar</span>
+                <h3>Account Stats</h3>
+              </div>
+              <span class="badge badge-green">Overview</span>
+            </div>
+            <div class="stats-grid" id="profileStats"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view hidden" id="view-settings">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <span class="kicker">Sidebar</span>
+              <h3>Settings</h3>
+            </div>
+            <span class="badge badge-soft">Control panel</span>
+          </div>
+          <div class="settings-grid">
+            <div>
+              <p>Theme</p>
+              <button class="ghost-btn" id="toggleThemeBtn">Toggle Dark / Light</button>
+            </div>
+            <div>
+              <p>Export Data</p>
+              <div class="btn-row">
+                <button class="ghost-btn" id="exportCsvBtn">Export CSV</button>
+                <button class="ghost-btn" id="exportPdfBtn">Export PDF</button>
+              </div>
+            </div>
+            <div>
+              <p>Account</p>
+              <button class="ghost-btn" id="logoutBtnSettings">Logout</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Primary navigation">
+      <button class="nav-link active" data-view="dashboard" type="button">
+        <span class="nav-bubble" aria-hidden="true">
+          <span class="material-symbols-rounded nav-icon">home</span>
+        </span>
+        <span class="nav-text">Dashboard</span>
+      </button>
+      <button class="nav-link" data-view="tracker" type="button">
+        <span class="nav-bubble" aria-hidden="true">
+          <span class="material-symbols-rounded nav-icon">checklist</span>
+        </span>
+        <span class="nav-text">Habit Tracker</span>
+      </button>
+
+      <button class="nav-link nav-more-btn" id="bottomMoreBtn" type="button" aria-label="More pages" aria-expanded="false">
+        <span class="nav-bubble" aria-hidden="true">
+          <span class="material-symbols-rounded nav-icon nav-plus">add</span>
+        </span>
+        <span class="nav-text">More</span>
+      </button>
+
+      <div class="bottom-extra-links" id="bottomExtraLinks" aria-hidden="true" hidden>
+        <button class="nav-link" data-view="analytics" type="button">
+          <span class="nav-bubble" aria-hidden="true">
+            <span class="material-symbols-rounded nav-icon">query_stats</span>
+          </span>
+          <span class="nav-text">Analytics</span>
+        </button>
+        <button class="nav-link" data-view="goals" type="button">
+          <span class="nav-bubble" aria-hidden="true">
+            <span class="material-symbols-rounded nav-icon">flag</span>
+          </span>
+          <span class="nav-text">Goals</span>
+        </button>
+        <button class="nav-link" data-view="profile" type="button">
+          <span class="nav-bubble" aria-hidden="true">
+            <span class="material-symbols-rounded nav-icon">person</span>
+          </span>
+          <span class="nav-text">Profile</span>
+        </button>
+        <button class="nav-link" data-view="settings" type="button">
+          <span class="nav-bubble" aria-hidden="true">
+            <span class="material-symbols-rounded nav-icon">settings</span>
+          </span>
+          <span class="nav-text">Settings</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div class="modal hidden" id="habitModal">
+    <div class="modal-card">
+      <h3 id="habitModalTitle">Add Habit</h3>
+      <form id="habitForm">
+        <label>
+          Habit Name
+          <input type="text" name="habitName" required />
+        </label>
+        <div class="week-toggle" id="weekToggle"></div>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="closeHabitModal">Cancel</button>
+          <button type="submit" class="primary-btn">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="goalModal">
+    <div class="modal-card">
+      <h3>Add Goal</h3>
+      <form id="goalForm">
+        <label>
+          Select Habit
+          <select name="habitId" required></select>
+        </label>
+        <label>
+          Target Days This Month
+          <input type="number" name="target" min="1" max="31" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="ghost-btn" id="closeGoalModal">Cancel</button>
+          <button type="submit" class="primary-btn">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
+
